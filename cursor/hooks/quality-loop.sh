@@ -50,10 +50,11 @@ Uncovered lines:
 ${COVERAGE_DETAIL}
 }
 Fix them by:
-1. Running 'bash .cursor/skills/code-review-quality/scripts/run-checks.sh'
+1. Running the full PR gate: bash .cursor/skills/pre-pr-checklist/scripts/check-pr.sh
 2. For coverage gaps, invoke the write-validation-tests skill
 3. For complexity issues, invoke the refactor-for-complexity skill
-4. For lint issues, fix per .cursor/rules/quality-baseline.mdc"
+4. For lint issues, fix per .cursor/rules/quality-baseline.mdc
+5. Before push, the gate-git-commit hook will re-run check-pr.sh — fix all failures first"
 
 jq -n --arg msg "$MSG" '{followup_message: $msg}'
 exit 0

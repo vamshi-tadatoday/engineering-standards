@@ -84,13 +84,13 @@ Bootstrap copies:
 | Artifact | Purpose |
 |----------|---------|
 | `.cursor/rules/` | Always-on agent guidance |
-| `.cursor/skills/` | Named workflows (review, tests, refactor, pre-pr) |
+| `.cursor/skills/` | Named workflows (review, tests, refactor, pre-pr, babysit-pr) |
 | `.cursor/hooks.json` + `.cursor/hooks/` | IDE-level gates |
 | `.pre-commit-config.yaml` | Commit-time checks |
 | `.github/workflows/quality.yml` | Calls your org’s reusable CI workflow |
 | `.qlty/qlty.toml` | Optional Qlty dashboard |
 | `.semgrep.yml`, `.jscpd.json` | Security and duplication config |
-| `.quality.yml` | Project thresholds (`soft_launch`, coverage %, complexity) |
+| `.quality.yml` | Project thresholds (`soft_launch`, `commit_gate`, `push_gate`, `pr_create_gate`, coverage %, complexity) |
 
 **Important:** Open `.github/workflows/quality.yml` and replace `CHANGEME-ORG` with your GitHub org or username.
 
@@ -101,7 +101,7 @@ Bootstrap copies:
 1. Restart Cursor completely (rules and hooks load at startup).
 2. Open a source file in the bootstrapped repo.
 3. Command palette → **Cursor: Rules** — confirm `quality-baseline`, `tests-required`, and stack-specific rules appear.
-4. Settings → **Hooks** — confirm `lint-on-edit`, `gate-git-commit`, `quality-loop`, and `policy-reminder` are loaded without errors.
+4. Settings → **Hooks** — confirm `lint-on-edit`, `gate-git-commit`, `gate-gh-pr-create`, `quality-loop`, and `policy-reminder` are loaded without errors.
 
 ---
 
@@ -116,6 +116,14 @@ git commit -m "test: verify pre-commit gate"
 ```
 
 **Expected:** pre-commit fails (lint, coverage, or secrets). Do not use `git commit --no-verify` in normal workflow.
+
+Then verify the push gate runs the full PR check suite:
+
+```bash
+git push
+```
+
+**Expected:** `check-pr.sh` runs via the `gate-git-commit` hook (lint, tests, diff-cover, complexity, security). Fix failures before pushing.
 
 ---
 
@@ -153,14 +161,16 @@ flowchart LR
     done[Task complete] --> skill[pre-pr-checklist skill]
     skill --> fix[Fix failures]
     fix --> commit[git commit]
-    commit --> push[push + PR]
-    push --> ci[CI quality gate]
+    commit --> push[git push]
+    push --> pr[gh pr create]
+    pr --> babysit[babysit-pr skill]
+    babysit --> ci[CI quality gate]
 
     classDef local fill:#CCFBF1,stroke:#0F766E,color:#134E4A
     classDef git fill:#FEF3C7,stroke:#D97706,color:#92400E
     classDef remote fill:#FEE2E2,stroke:#DC2626,color:#991B1B
-    class done,skill,fix local
-    class commit,push git
+    class done,skill,fix,babysit local
+    class commit,push,pr git
     class ci remote
 ```
 
@@ -172,9 +182,11 @@ flowchart LR
 
 2. Fix anything that fails locally.
 
-3. Commit (pre-commit runs automatically).
+3. Commit — pre-commit runs automatically (fast gate via Cursor hook).
 
-4. Push and open a PR — CI is the final gate.
+4. Push — the Cursor hook re-runs the full `check-pr.sh` suite before allowing push.
+
+5. Open a PR with `gh pr create` — gated by the same full suite; then invoke `babysit-pr` to watch CI and fix failures until merge-ready.
 
 ---
 
@@ -187,6 +199,7 @@ flowchart LR
 | Complexity > 15 | Nested branches / long function | Use `refactor-for-complexity` skill |
 | Rules not listed | Cursor not restarted | Restart; verify `.mdc` frontmatter |
 | Hooks not firing | Wrong path or load error | Check Settings → Hooks; ensure `.cursor/hooks.json` exists |
+| Push blocked unexpectedly | Full check-pr suite runs on push | Fix failing checks or set `push_gate: pre-commit` in `.quality.yml` during transition |
 | CI workflow not found | Wrong org in `uses:` | Fix `YOUR-ORG/engineering-standards/...` reference |
 | Need temporary bypass | Emergency only | [exception-process.md](exception-process.md) |
 

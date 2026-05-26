@@ -10,8 +10,20 @@
     "beforeShellExecution": [
       {
         "command": ".cursor/hooks/gate-git-commit.sh",
-        "matcher": "git\\s+(commit|push)",
+        "matcher": "git\\s+commit",
         "timeout": 120,
+        "failClosed": true
+      },
+      {
+        "command": ".cursor/hooks/gate-git-commit.sh",
+        "matcher": "git\\s+push",
+        "timeout": 600,
+        "failClosed": true
+      },
+      {
+        "command": ".cursor/hooks/gate-gh-pr-create.sh",
+        "matcher": "gh\\s+pr\\s+create",
+        "timeout": 600,
         "failClosed": true
       }
     ],

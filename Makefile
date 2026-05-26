@@ -1,11 +1,12 @@
 # Top-level Makefile for the engineering-standards repo and as a template for project repos.
 # Copy the `quality` target into your repo's Makefile if you don't have one.
 
-.PHONY: help quality lint typecheck test coverage complexity security install-hooks bootstrap-pilot
+.PHONY: help quality quality-soft lint typecheck test coverage complexity security install-hooks bootstrap-pilot
 
 help:
 	@echo "Targets:"
 	@echo "  quality           Run all checks (lint + typecheck + test + coverage + complexity + duplication + security)"
+	@echo "  quality-soft      Fast soft-launch gate (pre-commit + diff-cover only)"
 	@echo "  lint              Lint only (incl. eslint-plugin-sonarjs)"
 	@echo "  typecheck         Type-check only"
 	@echo "  test              Run tests with coverage"
@@ -18,6 +19,9 @@ help:
 
 quality: lint typecheck test coverage complexity duplication security
 	@echo "All quality checks passed"
+
+quality-soft:
+	@bash scripts/quality-soft.sh
 
 lint:
 	@bash .cursor/skills/code-review-quality/scripts/run-checks.sh 2>/dev/null || true

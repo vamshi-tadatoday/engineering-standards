@@ -65,3 +65,9 @@ def process(user, order):
 ## Definition of Done
 
 A change is not done until: lints pass, type-check passes, tests pass, coverage on changed lines ≥ 80%, cognitive complexity ≤ 15 for every changed function.
+
+## Pull request workflow
+
+When opening or babysitting a PR:
+1. Use the `pre-pr-checklist` skill before push/`gh pr create`.
+2. After the PR is open, use the `babysit-pr` skill to watch CI and fix failures until merge-ready.

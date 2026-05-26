@@ -22,6 +22,7 @@ description: Run the full quality gate locally and produce a PR-readiness report
 - [ ] 6. Run security scan
 - [ ] 7. Produce readiness report
 - [ ] 8. Fix any gaps and re-verify
+- [ ] 9. Open PR and babysit until merge-ready
 ```
 
 ### Step 1: Branch + base
@@ -38,7 +39,7 @@ Confirm: branch is up to date with `origin/main`, no merge conflicts, commits lo
 ### Step 2-6: Run the gate
 
 ```bash
-bash scripts/check-pr.sh
+bash .cursor/skills/pre-pr-checklist/scripts/check-pr.sh
 ```
 
 The script:
@@ -74,6 +75,19 @@ If any check fails, do NOT open the PR. Fix and re-run from step 2.
 
 For coverage gaps, invoke the `write-validation-tests` skill.
 For complexity violations, invoke the `refactor-for-complexity` skill.
+
+### Step 9: Open PR and babysit
+
+After Step 7 shows `Status: READY`:
+
+```bash
+git push
+gh pr create --fill   # or use the PR Description Template below
+```
+
+Then invoke the `babysit-pr` skill to watch CI, triage comments, and fix failures until merge-ready.
+
+Note: `git push` and `gh pr create` are gated by Cursor hooks that run the same checks automatically. The babysit loop handles **remote CI** after the PR is open.
 
 ## PR Description Template
 

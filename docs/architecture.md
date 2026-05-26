@@ -109,13 +109,21 @@ sequenceDiagram
     Dev->>IDE: Edit files
     IDE->>IDE: lint-on-edit (afterFileEdit)
     Dev->>IDE: git commit
-    IDE->>IDE: gate-git-commit (beforeShellExecution)
+    IDE->>IDE: gate-git-commit pre-commit (fast)
     Dev->>Git: commit
     Git->>Git: pre-commit hooks
     alt hooks fail
         Git-->>Dev: reject commit
     end
+    Dev->>IDE: git push
+    IDE->>IDE: gate-git-commit check-pr.sh (full)
+    alt push gate fails
+        IDE-->>Dev: block push
+    end
+    Dev->>IDE: gh pr create
+    IDE->>IDE: gate-gh-pr-create check-pr.sh
     Dev->>GH: push branch, open PR
+    Dev->>Dev: babysit-pr skill loop
     GH->>GH: lint, typecheck, test, coverage XML
     GH->>GH: xenon / sonarjs / detekt / PMD
     GH->>GH: Semgrep, jscpd, diff-cover
@@ -222,7 +230,7 @@ After bootstrap, engineers must:
 
 | File | Purpose |
 |------|---------|
-| `.quality.yml` | Thresholds; `soft_launch` toggles hook strictness |
+| `.quality.yml` | Thresholds; `soft_launch` toggles hook strictness; `commit_gate`, `push_gate`, `pr_create_gate` control hook behavior |
 | `.pre-commit-config.yaml` | Assembled from `pre-commit/common.yaml` + stack bundles |
 | `.cursor/rules/` | Agent behavior |
 | `.cursor/hooks.json` | When hooks run |
@@ -254,6 +262,7 @@ flowchart TD
     dup --> retry
     lint --> retry
     sec2 --> retry
+    retry --> babysit[babysit-pr skill if PR open]
 
     classDef failNode fill:#FEE2E2,stroke:#DC2626,color:#991B1B
     classDef decision fill:#FEF3C7,stroke:#D97706,color:#92400E

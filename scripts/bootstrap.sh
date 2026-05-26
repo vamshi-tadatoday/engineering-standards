@@ -64,6 +64,11 @@ cp "$STANDARDS_DIR/cursor/hooks/hooks.json" .cursor/hooks.json
 chmod +x .cursor/hooks/*.sh 2>/dev/null || true
 chmod +x .cursor/skills/*/scripts/*.sh 2>/dev/null || true
 
+# Soft-gate script (referenced by make quality-soft and hook messages)
+mkdir -p scripts
+cp "$STANDARDS_DIR/scripts/quality-soft.sh" scripts/
+chmod +x scripts/quality-soft.sh
+
 # 2. Pre-commit config
 echo "==> 2/5 Assembling .pre-commit-config.yaml"
 if [ -f .pre-commit-config.yaml ]; then
@@ -125,8 +130,11 @@ fi
 echo "==> 5/5 Creating .quality.yml"
 SOFT_LAUNCH="${SOFT_LAUNCH:-true}"
 cat > .quality.yml <<EOF
-# Quality gate config. Read by .cursor/hooks/gate-git-commit.sh and scripts/quality-soft.sh
+# Quality gate config. Read by .cursor/hooks/gate-*.sh and scripts/quality-soft.sh
 soft_launch: ${SOFT_LAUNCH}
+commit_gate: pre-commit
+push_gate: full
+pr_create_gate: full
 coverage_threshold: ${COVERAGE_THRESHOLD}
 branch_coverage_threshold: ${BRANCH_THRESHOLD}
 per_file_floor: 60
@@ -150,6 +158,8 @@ echo "     and set QLTY_COVERAGE_TOKEN secret (or use OIDC; see qlty/README.md)"
 echo "  5. Optional (Semgrep Cloud free tier): set SEMGREP_APP_TOKEN secret"
 echo "  6. Restart Cursor so it picks up the new rules + hooks"
 echo "  7. Open the repo in Cursor and verify rules appear in the rules picker"
+echo "  8. After opening a PR, invoke the babysit-pr skill to watch CI until green"
 echo ""
 echo "Test the gate locally:"
 echo "  bash .cursor/skills/pre-pr-checklist/scripts/check-pr.sh"
+echo "  make quality-soft   # fast pre-commit + diff-cover only"

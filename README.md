@@ -27,11 +27,11 @@ flowchart TB
     subgraph steer["Steer - before code lands"]
         A[AI agent writes code]
         R["Cursor rules<br/>quality-baseline, tests-required"]
-        S["Cursor skills<br/>review, refactor, write-tests, pre-pr"]
+        S["Cursor skills<br/>review, refactor, write-tests, pre-pr, babysit-pr"]
     end
 
     subgraph local["Block locally"]
-        H["Cursor hooks<br/>lint-on-edit, gate-git-commit"]
+        H["Cursor hooks<br/>lint-on-edit, gate-git-commit, gate-gh-pr-create"]
         P["pre-commit<br/>lint, secrets, coverage smoke"]
     end
 
@@ -109,6 +109,19 @@ bash .cursor/skills/pre-pr-checklist/scripts/check-pr.sh
 
 Restart Cursor after bootstrap so rules and hooks load.
 
+### PR agent workflow
+
+Cursor hooks and skills automate PR readiness end-to-end:
+
+| Stage | What runs | Blocks? |
+|-------|-----------|---------|
+| `git commit` | pre-commit (fast gate) | Yes (or warn in soft launch) |
+| `git push` | full `check-pr.sh` suite (CI parity) | Yes (or warn in soft launch) |
+| `gh pr create` | full `check-pr.sh` + babysit reminder | Yes (or warn in soft launch) |
+| After PR open | `babysit-pr` skill watches CI and fixes failures | Agent-driven loop |
+
+Configure gate modes in `.quality.yml`: `commit_gate`, `push_gate`, `pr_create_gate` (`pre-commit`, `full`, or `none`).
+
 ---
 
 ## What gets enforced
@@ -156,8 +169,10 @@ engineering-standards/
 ├── .github/workflows/quality.yml   # Reusable CI workflow (callable from app repos)
 ├── cursor/
 │   ├── rules/                      # Always-on agent guidance (.mdc)
-│   ├── skills/                     # Named workflows (review, tests, refactor, pre-pr)
-│   └── hooks/                      # IDE gates (lint on save, block bad commit)
+│   ├── skills/                     # Named workflows (review, tests, refactor, pre-pr, babysit-pr)
+│   └── hooks/                      # IDE gates (lint on save, commit/push/PR create gates)
+├── scripts/
+│   └── quality-soft.sh             # Fast soft-launch gate (pre-commit + diff-cover)
 ├── pre-commit/                     # Stack bundles (common + python | typescript | jvm)
 ├── ci/github-actions/              # Mirror of workflow (reference copy)
 ├── qlty/                           # Qlty Cloud config (observation-only)
